@@ -1,6 +1,12 @@
 'use client';
 import { trackEvent } from '@/lib/analytics-client';
 import { useState } from 'react';
+import { QRCustomizer } from './qr-customizer';
+import {
+  defaultQRDesign,
+  renderQR,
+  qrRaster,
+} from '@/lib/processing/qr-design';
 import { QrCode, Download } from 'lucide-react';
 import type { ToolDefinition } from '@/types/tools';
 import {
@@ -12,6 +18,8 @@ import { download } from '@/lib/processing/files';
 import { Field, ErrorMessage, PrivacyNotice } from './shared';
 export default function QRWorkspace({ tool }: { tool: ToolDefinition }) {
   const [settings, setSettings] = useState(defaultQRSettings);
+  const [design, setDesign] = useState(defaultQRDesign);
+  const [format, setFormat] = useState<'png' | 'jpeg' | 'svg'>('png');
   const [png, setPng] = useState('');
   const [svg, setSvg] = useState('');
   const [error, setError] = useState('');
@@ -44,9 +52,9 @@ export default function QRWorkspace({ tool }: { tool: ToolDefinition }) {
     </Field>
   );
   return (
-    <div className="workspace">
-      <div className="workspace-card">
-        <h2>Your QR code</h2>
+    <div className="workspace qr-workspace">
+      <div className="workspace-card qr-result">
+        <h2>3. Preview & download</h2>
         <div className="qr-preview">
           {png ? (
             <img src={png} alt="Generated QR code" />
@@ -59,30 +67,66 @@ export default function QRWorkspace({ tool }: { tool: ToolDefinition }) {
           )}
         </div>
         {png && (
-          <div className="result-actions">
-            <button
-              className="button primary"
-              onClick={async () => {
-                const blob = await (await fetch(png)).blob();
-                download(blob, 'qr-code.png');
-              }}
+          <p className="tool-note" role="status">
+            Scan check passed. Test on your phone before printing.
+          </p>
+        )}
+        <div className="field-row">
+          <Field label="Download format">
+            <select
+              value={format}
+              onChange={(e) => setFormat(e.target.value as typeof format)}
             >
-              <Download size={15} />
-              Download PNG
-            </button>
-            <button
-              className="button secondary"
-              onClick={() =>
+              <option value="png">PNG</option>
+              <option value="svg">SVG (vector)</option>
+              <option value="jpeg">JPEG</option>
+            </select>
+          </Field>
+          <Field label="Image size">
+            <select
+              disabled={busy}
+              value={settings.size}
+              onChange={(e) => update('size', Number(e.target.value))}
+            >
+              {[256, 512, 1000, 1024, 2048].map((size) => (
+                <option key={size} value={size}>
+                  {size} × {size} px
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <button
+          className="button primary full-width"
+          disabled={!png || busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              if (format === 'svg')
                 download(
                   new Blob([svg], { type: 'image/svg+xml' }),
                   'qr-code.svg',
-                )
+                );
+              else {
+                const data =
+                  format === 'png'
+                    ? png
+                    : await qrRaster(svg, settings.size, 'jpeg');
+                download(
+                  await (await fetch(data)).blob(),
+                  `qr-code.${format === 'jpeg' ? 'jpg' : 'png'}`,
+                );
               }
-            >
-              Download SVG
-            </button>
-          </div>
-        )}
+            } catch {
+              setError('Could not download the QR code. Please try again.');
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <Download size={16} />
+          Download QR code
+        </button>
         <PrivacyNotice />
         <ErrorMessage message={error} />
         <p className="tool-note">
@@ -91,7 +135,7 @@ export default function QRWorkspace({ tool }: { tool: ToolDefinition }) {
         </p>
       </div>
       <div className="workspace-card">
-        <h2>Make it your own</h2>
+        <h2>1. Add content</h2>
         <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0 }}>
           {op === 'wifi' ? (
             <>
@@ -147,51 +191,17 @@ export default function QRWorkspace({ tool }: { tool: ToolDefinition }) {
               )}
             </>
           )}
-          <div className="field-row">
-            <Field label="Foreground">
-              <input
-                type="color"
-                value={settings.foreground}
-                onChange={(e) => update('foreground', e.target.value)}
-              />
-            </Field>
-            <Field label="Background">
-              <input
-                type="color"
-                value={settings.background}
-                onChange={(e) => update('background', e.target.value)}
-              />
-            </Field>
-          </div>
-          <div className="field-row">
-            <Field label="PNG size">
-              <select
-                value={settings.size}
-                onChange={(e) => update('size', Number(e.target.value))}
-              >
-                <option value={256}>256 px</option>
-                <option value={512}>512 px</option>
-                <option value={1024}>1024 px</option>
-                <option value={2048}>2048 px</option>
-              </select>
-            </Field>
-            <Field label="Error correction">
-              <select
-                value={settings.correction}
-                onChange={(e) =>
-                  update(
-                    'correction',
-                    e.target.value as QRSettings['correction'],
-                  )
-                }
-              >
-                <option value="L">Low (7%)</option>
-                <option value="M">Medium (15%)</option>
-                <option value="Q">Quartile (25%)</option>
-                <option value="H">High (30%)</option>
-              </select>
-            </Field>
-          </div>
+          <QRCustomizer
+            design={design}
+            settings={settings}
+            update={update}
+            onError={setError}
+            change={(value) => {
+              setDesign(value);
+              setPng('');
+              setSvg('');
+            }}
+          />
           <button
             className="button primary full-width"
             disabled={busy}
@@ -201,18 +211,37 @@ export default function QRWorkspace({ tool }: { tool: ToolDefinition }) {
               try {
                 void trackEvent('tool_started', tool.slug);
                 const payload = qrPayload(op, settings);
-                const QR = await import('qrcode');
-                const options = {
-                  width: settings.size,
-                  margin: 4,
-                  errorCorrectionLevel: settings.correction,
-                  color: {
-                    dark: settings.foreground,
-                    light: settings.background,
-                  },
-                };
-                setPng(await QR.toDataURL(payload, options));
-                setSvg(await QR.toString(payload, { ...options, type: 'svg' }));
+                const { BrowserQRCodeReader } = await import('@zxing/browser');
+                const reader = new BrowserQRCodeReader();
+                let verified = false;
+                for (const mask of [
+                  undefined,
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                ] as const) {
+                  const output = renderQR(payload, settings, design, mask);
+                  const image = await qrRaster(output, settings.size);
+                  try {
+                    const result = await reader.decodeFromImageUrl(design.transparent ? await qrRaster(output, settings.size, 'jpeg') : image);
+                    if (result.getText() !== payload) continue;
+                    setPng(image);
+                    setSvg(output);
+                    verified = true;
+                    break;
+                  } catch {
+                    /* Try another QR mask without changing the chosen design. */
+                  }
+                }
+                if (!verified)
+                  throw new Error(
+                    'This design could not be scanned. Use darker colors, a light background, square eyes, or a smaller logo, then try again.',
+                  );
                 void trackEvent('tool_completed', tool.slug);
               } catch (e) {
                 void trackEvent('tool_error', tool.slug);

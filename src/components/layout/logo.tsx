@@ -11,6 +11,7 @@ export function Logo() {
     >
       {branding.logo ? (
         <img
+          className="uploaded-brand-logo"
           src={branding.logo}
           alt={branding.siteTitle || "Informer's Idea"}
           style={{

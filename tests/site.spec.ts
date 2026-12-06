@@ -270,7 +270,7 @@ test('QR generation can be decoded by the scanner', async ({ page }) => {
   await page.getByRole('button', { name: 'Generate QR code' }).click();
   await expect(page.getByAltText('Generated QR code')).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download PNG' }).click();
+  await page.getByRole('button', { name: 'Download QR code' }).click();
   const png = await bytes(await download);
   await page.goto('/tools/qr-code-scanner');
   await page
