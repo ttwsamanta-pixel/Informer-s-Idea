@@ -4,21 +4,28 @@ import {
   Search,
   Zap,
   ShieldCheck,
-  Rocket,
+  Infinity,
+  LayoutGrid,
+  QrCode,
   Monitor,
   Check,
   Image as ImageIcon,
   FileText,
-  QrCode,
   Scan,
-  Calculator,
   ArrowUpRight,
-  Sparkles,
   Clock,
 } from 'lucide-react';
+import { HomeBanner, HomeToolStrip } from '@/components/layout/home-sliders';
+import './home-theme.css';
 import { ToolIcon } from '@/components/ui/icon';
 import { ToolCard, RecentTools } from '@/components/tools/directory';
-import { catalog, blog, pageSEO, contentPage } from '@/server/content';
+import {
+  catalog,
+  blog,
+  pageSEO,
+  contentPage,
+  settings,
+} from '@/server/content';
 export async function generateMetadata() {
   return pageSEO('/', { alternates: { canonical: '/' } });
 }
@@ -26,9 +33,10 @@ export default async function Home() {
   const { tools, categories } = await catalog();
   const articles = await blog();
   const page = await contentPage('');
+  const branding = await settings();
   return (
-    <>
-      <section className="hero">
+    <div className="home-theme">
+      <section className="hero home-hero">
         <div className="container hero-grid">
           <div className="hero-copy">
             <span className="hero-badge">
@@ -62,7 +70,11 @@ export default async function Home() {
                 aria-label="Search tools"
                 placeholder="Search tools… (e.g. compress image, PDF to JPG)"
               />
-              <button className="button primary" type="submit">
+              <button
+                className="button primary"
+                type="submit"
+                aria-label="Search tools"
+              >
                 <span>Search</span>
                 <ArrowRight size={18} />
               </button>
@@ -78,109 +90,51 @@ export default async function Home() {
                 ))}
             </div>
           </div>
-          <div
-            className="hero-art"
-            aria-label="Image, PDF and QR tools working privately in your browser"
-          >
-            <div className="art-orbit orbit-one" />
-            <div className="art-orbit orbit-two" />
-            <div className="browser-art">
-              <div className="browser-bar">
-                <i />
-                <i />
-                <i />
-                <span>your everyday toolkit</span>
-              </div>
-              <div className="browser-tiles">
-                {[
-                  ['green', Scan],
-                  ['orange', Sparkles],
-                  ['blue', Monitor],
-                  ['purple', FileText],
-                  ['purple', QrCode],
-                  ['orange', Calculator],
-                ].map(([c, Icon], i) => {
-                  const I = Icon as typeof Scan;
-                  return (
-                    <span key={i} className={'art-tile ' + c}>
-                      <I size={30} />
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-            <span className="floating-file image-file">
-              <ImageIcon size={56} strokeWidth={1.5} />
-              <small>IMG</small>
-            </span>
-            <span className="floating-file pdf-file">
-              <FileText size={49} strokeWidth={1.5} />
-              <small>PDF</small>
-            </span>
-            <span className="floating-file calculator-file">
-              <Calculator size={44} strokeWidth={1.5} />
-            </span>
-            <div className="privacy-float">
-              {['No file uploads', 'Works instantly', '100% private'].map(
-                (t) => (
-                  <span key={t}>
-                    <Check size={13} />
-                    {t}
-                  </span>
-                ),
-              )}
-            </div>
-            <div className="art-caption">
-              A little toolkit.
-              <br />
-              <strong>A world of possibilities.</strong>
-              <svg width="136" height="16" viewBox="0 0 136 16">
-                <path
-                  d="M3 12Q65 0 131 5M36 15Q93 5 135 9"
-                  fill="none"
-                  stroke="#ffb02e"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-            <span className="art-spark spark-one">✦</span>
-            <span className="art-spark spark-two">✧</span>
-          </div>
+          <HomeBanner artwork="/home/toolkit-laptop.webp" />
         </div>
+        <ul className="container home-hero-benefits" aria-label="Tool benefits">
+          {[
+            {
+              Icon: LayoutGrid,
+              title: tools.length >= 50 ? '50+' : String(tools.length),
+              description: 'Online Tools',
+            },
+            { Icon: Zap, title: '100% Free', description: 'Always' },
+            {
+              Icon: ShieldCheck,
+              title: 'Secure & Private',
+              description: 'Files stay on your device',
+            },
+            {
+              Icon: Infinity,
+              title: 'Unlimited Use',
+              description: 'No registration',
+            },
+            {
+              Icon: Monitor,
+              title: 'All Devices',
+              description: 'Desktop, tablet, mobile',
+            },
+          ].map(({ Icon, title, description }) => (
+            <li key={title}>
+              <Icon aria-hidden="true" />
+              <div>
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
+      <HomeToolStrip
+        tools={tools.map(({ slug, name, icon }) => ({ slug, name, icon }))}
+      />
       {page?.content && (
         <section
           className="container prose"
           dangerouslySetInnerHTML={{ __html: page.content }}
         />
       )}
-      <section className="benefits container">
-        {[
-          [Zap, 'Completely Free', 'No hidden charges', 'orange'],
-          [
-            ShieldCheck,
-            'Your Privacy Matters',
-            'Files stay on your device',
-            'green',
-          ],
-          [Rocket, 'Super Fast', 'Less waiting. More doing.', 'pink'],
-          [Monitor, 'Works on All Devices', 'Desktop, tablet, mobile', 'blue'],
-        ].map(([Icon, title, desc, color]) => {
-          const I = Icon as typeof Zap;
-          return (
-            <div key={title as string}>
-              <span className={'benefit-icon ' + color}>
-                <I size={25} />
-              </span>
-              <span>
-                <strong>{title as string}</strong>
-                <small>{desc as string}</small>
-              </span>
-            </div>
-          );
-        })}
-      </section>
       <section className="section container categories-section">
         <div className="center-heading">
           <span className="eyebrow">A TOOL FOR EVERY TASK</span>
@@ -209,39 +163,46 @@ export default async function Home() {
         </div>
       </section>
       <section className="container">
-        <div className="cta-banner">
-          <div>
-            <span className="cta-eyebrow">
-              LESS EFFORT. MORE POSSIBILITIES.
+        <div className="home-work">
+          <div className="home-work-art" aria-hidden="true">
+            <span className="home-work-tile">
+              <ImageIcon />
             </span>
+            <div className="home-work-laptop">
+              <div>
+                {branding.logo ? (
+                  <img src={String(branding.logo)} alt="" loading="lazy" />
+                ) : (
+                  <strong>
+                    Informer&rsquo;s <em>Idea</em>
+                  </strong>
+                )}
+              </div>
+            </div>
+            <span className="home-work-tile">
+              <QrCode />
+            </span>
+          </div>
+          <div>
             <h2>
-              Make Your Work Easier
-              <br />
-              With Informer’s Idea
+              Make Your Work Easier <span>With Informer&rsquo;s Idea</span>
             </h2>
-            <p>Your everyday tasks, a whole lot simpler.</p>
-            <Link href="/all-tools" className="button white">
-              Explore All Tools <ArrowRight size={18} />
+            <Link href="/all-tools" className="text-link">
+              Explore All Tools <ArrowRight size={17} />
             </Link>
           </div>
-          <div className="cta-art" aria-hidden="true">
-            <span>
-              <ImageIcon size={53} />
-            </span>
-            <span>
-              <FileText size={48} />
-            </span>
-            <span>
-              <QrCode size={46} />
-            </span>
-            <p>
-              Simple.
-              <br />
-              Powerful.
-              <br />
-              Free forever.
-            </p>
-          </div>
+          <ul>
+            {[
+              'Simple & easy to use',
+              'No registration needed',
+              '100% free & secure',
+            ].map((item) => (
+              <li key={item}>
+                <Check size={18} />
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
       <section className="section container">
@@ -255,7 +216,7 @@ export default async function Home() {
             Browse all tools <ArrowRight size={17} />
           </Link>
         </div>
-        <div className="tool-grid">
+        <div className="tool-grid home-popular-grid">
           {tools
             .filter((t) => t.popular)
             .map((t) => (
@@ -281,7 +242,9 @@ export default async function Home() {
               <Link href={'/blog/' + a.slug} className="blog-card" key={a.slug}>
                 <div className={'blog-cover cover-' + i}>
                   <span>{a.category}</span>
-                  {i === 0 ? (
+                  {a.featuredImage ? (
+                    <img src={a.featuredImage} alt="" loading="lazy" />
+                  ) : i === 0 ? (
                     <>
                       <ImageIcon size={72} />
                       <ArrowRight size={25} />
@@ -319,16 +282,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-      <section className="bottom-trust container">
-        <ShieldCheck size={26} />
-        <div>
-          <strong>Your files. Your device. Your peace of mind.</strong>
-          <p>
-            All file processing happens in your browser. We never receive or
-            store your files.
-          </p>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }

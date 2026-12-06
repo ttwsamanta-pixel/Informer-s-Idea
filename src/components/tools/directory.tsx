@@ -6,7 +6,7 @@ import {
   readList,
   writePreference,
 } from '@/hooks/use-preferences';
-import { ArrowUpRight, Star, Search, ArrowRight } from 'lucide-react';
+import { ArrowUpRight, Star, Search, ArrowRight, Trash2 } from 'lucide-react';
 import { useCatalog } from '@/components/backend/catalog-context';
 import type { ToolDefinition } from '@/types/tools';
 import { ToolIcon } from '@/components/ui/icon';
@@ -130,22 +130,27 @@ export function Directory({ category }: { category?: string }) {
   );
 }
 export function RecentTools() {
-  const {tools} = useCatalog();
-  const recent = useStoredList('recent');
+  const { tools } = useCatalog();
+  const recent = useStoredList('recent')
+    .flatMap((slug) => tools.find((tool) => tool.slug === slug) ?? [])
+    .slice(0, 4);
   if (!recent.length) return null;
   return (
     <section className="section container">
       <div className="section-heading">
         <h2>Pick up where you left off</h2>
-        <Link href="/all-tools">
-          All tools <ArrowRight size={16} />
-        </Link>
+        <button className="button secondary" type="button" onClick={() => writePreference('recent', '[]')}>
+          <Trash2 size={16} /> Clear history
+        </button>
       </div>
-      <div className="tool-grid">
-        {recent.slice(0, 4).map((s) => {
-          const t = tools.find((t) => t.slug === s);
-          return t ? <ToolCard key={s} tool={t} /> : null;
-        })}
+      <div className="home-recent-grid">
+        {recent.map((tool) => (
+          <Link href={'/tools/' + tool.slug} key={tool.slug}>
+            <ToolIcon name={tool.icon} size={22} />
+            <strong>{tool.name}</strong>
+            <ArrowRight size={16} />
+          </Link>
+        ))}
       </div>
     </section>
   );
