@@ -781,9 +781,13 @@ function ResourceEditor({ resource }: { resource: string }) {
                   setBusy(true);
                   setError('');
                   try {
-                    await api('admin/resources/' + resource + '/' + r.id, {
-                      method: 'DELETE',
-                    });
+                    await api(
+                      'admin/resources/' +
+                        resource +
+                        '?' +
+                        new URLSearchParams({ id: String(r.id) }),
+                      { method: 'DELETE' },
+                    );
                     state.reload();
                   } catch (err) {
                     setError((err as Error).message);
@@ -846,7 +850,9 @@ function ResourceEditor({ resource }: { resource: string }) {
                 await api(
                   'admin/resources/' +
                     resource +
-                    (edit.id ? '/' + edit.id : ''),
+                    (edit.id
+                      ? '?' + new URLSearchParams({ id: String(edit.id) })
+                      : ''),
                   {
                     method: edit.id ? 'PATCH' : 'POST',
                     body: JSON.stringify(body),

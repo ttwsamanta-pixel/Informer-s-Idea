@@ -172,13 +172,20 @@ async function handle(
     const user = await requireUser();
     await rateLimit('admin:' + user.id, 300, 60);
     if (path[1] === 'resources') {
+      const recordId = path[3] ?? url.searchParams.get('id');
       if (method === 'GET') return respond(await listResource(path[2], url));
-      if (method === 'POST' || method === 'PATCH')
+      if (method === 'PATCH') {
+        if (!recordId) throw new HttpError(400, 'Record ID is required.');
+        return respond(
+          await saveResource(path[2], await jsonBody(req), recordId),
+        );
+      }
+      if (method === 'POST')
         return respond(
           await saveResource(path[2], await jsonBody(req), path[3]),
         );
-      if (method === 'DELETE' && path[3])
-        return respond(await disableResource(path[2], path[3]));
+      if (method === 'DELETE' && recordId)
+        return respond(await disableResource(path[2], recordId));
     }
     if (path[1] === 'users') {
       if (method === 'DELETE' && path[2])
