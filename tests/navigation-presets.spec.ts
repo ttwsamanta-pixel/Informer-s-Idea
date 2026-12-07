@@ -140,6 +140,67 @@ test('compact tool menus share favorites with the directory on desktop and mobil
   await expect(page.locator('.tool-card')).toHaveCount(0);
 });
 
+test('converter menu shortcuts have icons and can be saved and reopened', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/all-tools');
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Converter Tools', exact: true })
+    .hover();
+  const menu = page.locator('#menu-converter');
+  await expect(menu).toBeVisible();
+  const rows = menu.locator('.menu-tool-row');
+  const count = await rows.count();
+  expect(count).toBeGreaterThan(30);
+  await expect(rows.locator('.mega-tool-icon')).toHaveCount(count);
+  await expect(rows.getByRole('button')).toHaveCount(count);
+  for (const name of ['Audio Converter', 'MP3 to WAV', 'JPG to PNG']) {
+    await menu
+      .getByRole('button', { name: 'Add to favorites: ' + name, exact: true })
+      .click();
+    await expect(
+      menu.getByRole('button', {
+        name: 'Remove from favorites: ' + name,
+        exact: true,
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  }
+  await page.getByLabel('Sort and filter tools').selectOption('favorites');
+  await expect(page.locator('.tool-card h3')).toHaveText([
+    'JPG to PNG',
+    'Audio Converter',
+    'MP3 to WAV',
+  ]);
+  await page
+    .locator('.tool-card')
+    .filter({
+      has: page.getByRole('heading', { name: 'MP3 to WAV', exact: true }),
+    })
+    .getByRole('link')
+    .click();
+  await expect(page).toHaveURL(/converter-tools\?from=mp3&to=wav/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page
+    .getByRole('button', { name: 'Show Converter Tools', exact: true })
+    .click();
+  const mobileMenu = page.locator('#mobile-converter');
+  await mobileMenu
+    .getByRole('button', {
+      name: 'Remove from favorites: MP3 to WAV',
+      exact: true,
+    })
+    .click();
+  await expect(
+    mobileMenu.getByRole('button', {
+      name: 'Add to favorites: MP3 to WAV',
+      exact: true,
+    }),
+  ).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('YouTube replaces the header CTA with two local channel logos and exact links', async ({
   page,
 }) => {

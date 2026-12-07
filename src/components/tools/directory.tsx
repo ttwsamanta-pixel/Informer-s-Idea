@@ -1,29 +1,56 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import {
-  useStoredList,
-  writePreference,
-} from '@/hooks/use-preferences';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useStoredList, writePreference } from '@/hooks/use-preferences';
 import { ArrowUpRight, Search, ArrowRight, Trash2 } from 'lucide-react';
 import { useCatalog } from '@/components/backend/catalog-context';
 import type { ToolDefinition } from '@/types/tools';
 import { ToolIcon } from '@/components/ui/icon';
 import { FavoriteButton } from './favorite-button';
+import {
+  converterFavoriteKey,
+  converterShortcutGroups,
+} from '@/config/converter-shortcuts';
 export function ToolCard({ tool }: { tool: ToolDefinition }) {
-  const {categories} = useCatalog();
+  const { categories } = useCatalog();
   const c = categories.find((c) => c.id === tool.category)!;
   return (
-    <article className="tool-card">
-      <div className="tool-card-top">
+    <DirectoryCard
+      favoriteKey={tool.slug}
+      name={tool.name}
+      description={tool.shortDescription}
+      href={'/tools/' + tool.slug}
+      icon={
         <span className={'tile-icon ' + c.color}>
           <ToolIcon name={tool.icon} />
         </span>
-        <FavoriteButton slug={tool.slug} name={tool.name} />
+      }
+    />
+  );
+}
+
+function DirectoryCard({
+  favoriteKey,
+  name,
+  description,
+  href,
+  icon,
+}: {
+  favoriteKey: string;
+  name: string;
+  description: string;
+  href: string;
+  icon: ReactNode;
+}) {
+  return (
+    <article className="tool-card">
+      <div className="tool-card-top">
+        {icon}
+        <FavoriteButton slug={favoriteKey} name={name} />
       </div>
-      <Link href={'/tools/' + tool.slug}>
-        <h3>{tool.name}</h3>
-        <p>{tool.shortDescription}</p>
+      <Link href={href}>
+        <h3>{name}</h3>
+        <p>{description}</p>
         <span className="tool-card-link">
           Open tool <ArrowUpRight size={17} />
         </span>
@@ -32,7 +59,7 @@ export function ToolCard({ tool }: { tool: ToolDefinition }) {
   );
 }
 export function Directory({ category }: { category?: string }) {
-  const {tools,categories} = useCatalog();
+  const { tools, categories } = useCatalog();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(category || 'all');
   const [sort, setSort] = useState('default');
@@ -41,14 +68,32 @@ export function Directory({ category }: { category?: string }) {
     const query = new URLSearchParams(location.search).get('q');
     if (query) queueMicrotask(() => setQuery(query));
   }, []);
-  let results = tools.filter(t => (t.name+' '+t.shortDescription+' '+t.keywords.join(' ')).toLowerCase().includes(query.toLowerCase())).filter(
-    (t) => filter === 'all' || t.category === filter,
-  );
+  let results = tools
+    .filter((t) =>
+      (t.name + ' ' + t.shortDescription + ' ' + t.keywords.join(' '))
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+    )
+    .filter((t) => filter === 'all' || t.category === filter);
   if (sort === 'popular') results = results.filter((t) => t.popular);
   if (sort === 'favorites')
     results = results.filter((t) => saved.includes(t.slug));
   if (sort === 'alphabetical')
     results = [...results].sort((a, b) => a.name.localeCompare(b.name));
+  const converterFavorites =
+    sort === 'favorites' && (filter === 'all' || filter === 'converter')
+      ? converterShortcutGroups.flatMap(({ icon, links }) =>
+          links.flatMap((link) => {
+            const key = converterFavoriteKey(link, tools);
+            return key.startsWith('converter:') &&
+              saved.includes(key) &&
+              link.name.toLowerCase().includes(query.toLowerCase().trim())
+              ? [{ ...link, key, Icon: icon }]
+              : [];
+          }),
+        )
+      : [];
+  const resultCount = results.length + converterFavorites.length;
   return (
     <>
       <div className="directory-toolbar">
@@ -92,14 +137,28 @@ export function Directory({ category }: { category?: string }) {
         </div>
       )}
       <p className="result-count">
-        {results.length} tools · Free to use. Yours to explore.
+        {resultCount} tools · Free to use. Yours to explore.
       </p>
       <div className="tool-grid">
         {results.map((t) => (
           <ToolCard tool={t} key={t.slug} />
         ))}
+        {converterFavorites.map(({ key, name, href, Icon }) => (
+          <DirectoryCard
+            key={key}
+            favoriteKey={key}
+            name={name}
+            href={href}
+            description="Open this shortcut in Converter Tools."
+            icon={
+              <span className="tile-icon orange">
+                <Icon size={24} />
+              </span>
+            }
+          />
+        ))}
       </div>
-      {!results.length && (
+      {!resultCount && (
         <div className="empty-state">
           <Search />
           <h3>No tools found</h3>
@@ -119,7 +178,11 @@ export function RecentTools() {
     <section className="section container">
       <div className="section-heading">
         <h2>Pick up where you left off</h2>
-        <button className="button secondary" type="button" onClick={() => writePreference('recent', '[]')}>
+        <button
+          className="button secondary"
+          type="button"
+          onClick={() => writePreference('recent', '[]')}
+        >
           <Trash2 size={16} /> Clear history
         </button>
       </div>
