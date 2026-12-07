@@ -1530,7 +1530,6 @@ progress {
   color: var(--primary);
 }
 .prose .button {
-  color: white;
   margin-top: 15px;
 }
 .skip-link {
