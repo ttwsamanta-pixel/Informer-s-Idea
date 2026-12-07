@@ -3,17 +3,15 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   useStoredList,
-  readList,
   writePreference,
 } from '@/hooks/use-preferences';
-import { ArrowUpRight, Star, Search, ArrowRight, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Search, ArrowRight, Trash2 } from 'lucide-react';
 import { useCatalog } from '@/components/backend/catalog-context';
 import type { ToolDefinition } from '@/types/tools';
 import { ToolIcon } from '@/components/ui/icon';
+import { FavoriteButton } from './favorite-button';
 export function ToolCard({ tool }: { tool: ToolDefinition }) {
   const {categories} = useCatalog();
-  const favorites = useStoredList('favorites');
-  const favorite = favorites.includes(tool.slug);
   const c = categories.find((c) => c.id === tool.category)!;
   return (
     <article className="tool-card">
@@ -21,25 +19,7 @@ export function ToolCard({ tool }: { tool: ToolDefinition }) {
         <span className={'tile-icon ' + c.color}>
           <ToolIcon name={tool.icon} />
         </span>
-        <button
-          className={'favorite icon-button ' + (favorite ? 'selected' : '')}
-          aria-label={
-            (favorite ? 'Remove from' : 'Add to') + ' favorites: ' + tool.name
-          }
-          onClick={() => {
-            const all: string[] = readList('favorites');
-            writePreference(
-              'favorites',
-              JSON.stringify(
-                favorite
-                  ? all.filter((s) => s !== tool.slug)
-                  : [...new Set([...all, tool.slug])],
-              ),
-            );
-          }}
-        >
-          <Star size={17} fill={favorite ? 'currentColor' : 'none'} />
-        </button>
+        <FavoriteButton slug={tool.slug} name={tool.name} />
       </div>
       <Link href={'/tools/' + tool.slug}>
         <h3>{tool.name}</h3>

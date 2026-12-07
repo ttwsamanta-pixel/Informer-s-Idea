@@ -85,8 +85,59 @@ test('keyboard and outside click dismiss menus without leaving them stuck open',
   await expect(page.locator('.mega-panel')).toHaveCount(0);
   await trigger.focus();
   await trigger.press('ArrowDown');
-  await page.getByRole('button', { name: 'Search tools', exact: true }).focus();
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Search tools', exact: true })
+    .focus();
   await expect(page.locator('.mega-panel')).toHaveCount(0);
+});
+
+test('compact tool menus share favorites with the directory on desktop and mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const pdfMenu = page.locator('#menu-pdf');
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'PDF Tools', exact: true })
+    .hover();
+  await expect(pdfMenu).toBeVisible();
+  const bounds = (await pdfMenu.boundingBox())!;
+  expect(bounds.width).toBeLessThan(1000);
+  expect(bounds.x).toBeGreaterThan(0);
+  expect(bounds.x + bounds.width).toBeLessThan(1440);
+  await pdfMenu
+    .getByRole('button', { name: 'Add to favorites: Merge PDF', exact: true })
+    .click();
+  await expect(
+    pdfMenu.getByRole('button', {
+      name: 'Remove from favorites: Merge PDF',
+      exact: true,
+    }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/all-tools');
+  await page.getByLabel('Sort and filter tools').selectOption('favorites');
+  await expect(page.locator('.tool-card h3')).toHaveText(['Merge PDF']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page
+    .getByRole('button', { name: 'Show PDF Tools', exact: true })
+    .click();
+  const mobileGroup = page.locator('#mobile-pdf');
+  await mobileGroup
+    .getByRole('button', {
+      name: 'Remove from favorites: Merge PDF',
+      exact: true,
+    })
+    .click();
+  await expect(
+    mobileGroup.getByRole('button', {
+      name: 'Add to favorites: Merge PDF',
+      exact: true,
+    }),
+  ).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.tool-card')).toHaveCount(0);
 });
 
 test('YouTube replaces the header CTA with two local channel logos and exact links', async ({

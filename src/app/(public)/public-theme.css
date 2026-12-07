@@ -62,12 +62,7 @@
 }
 
 .public-theme
-  :is(
-    .button.primary,
-    .filter-chips button.active,
-    .mega-bottom > a,
-    .analytics-consent button
-  ) {
+  :is(.button.primary, .filter-chips button.active, .analytics-consent button) {
   background: var(--brand-orange);
   color: var(--brand-charcoal);
   border-color: var(--brand-orange);
@@ -95,7 +90,6 @@
     .privacy-notice svg,
     .bottom-trust > svg,
     .editor-private,
-    .mega-bottom > span > svg,
     .contact-detail > svg,
     .contact-socials a,
     .contact-success,
@@ -147,15 +141,6 @@
 .public-theme .blog-cover > span:first-child {
   background: var(--surface);
   color: var(--primary);
-}
-.public-theme .mega-feature {
-  background: linear-gradient(135deg, #34302d, #1a1a1a);
-}
-.public-theme .mega-feature :is(p, .mega-feature-art > span) {
-  color: #eee6e1;
-}
-.public-theme .mega-feature-art > svg {
-  color: #ff994f;
 }
 .public-theme
   :is(
@@ -209,7 +194,6 @@
 }
 .public-theme
   :is(
-    .mega-panel,
     .search-dialog,
     .convert-picker summary,
     .convert-picker-popover,

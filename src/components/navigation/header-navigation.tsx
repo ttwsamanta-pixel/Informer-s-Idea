@@ -1,5 +1,11 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -18,6 +24,7 @@ import { ConverterMenu } from './converter-menu';
 import { Youtube } from '@/components/ui/youtube';
 import { Logo } from '@/components/layout/logo';
 import { ToolIcon } from '@/components/ui/icon';
+import { FavoriteButton } from '@/components/tools/favorite-button';
 import { useCatalog } from '@/components/backend/catalog-context';
 import { useBranding } from '@/components/backend/branding-context';
 import { channels } from '@/config/channels';
@@ -25,67 +32,77 @@ import { menuGroups, type NavigationMenu } from '@/config/navigation';
 
 function MegaPanel({ menu }: { menu: NavigationMenu }) {
   const { tools, categories } = useCatalog();
-  const groups = menuGroups(menu, tools, categories);
+  const groups = menuGroups(menu, tools, categories).filter(
+    (group) => group.items.length,
+  );
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = panel.current;
+    const trigger = element?.parentElement?.querySelector('.menu-trigger');
+    const header = element?.offsetParent;
+    if (!element || !trigger || !header) return;
+    const bounds = trigger.getBoundingClientRect();
+    const parent = header.getBoundingClientRect();
+    const width = element.offsetWidth;
+    const center = bounds.left + bounds.width / 2 - parent.left;
+    element.style.left =
+      Math.max(16, Math.min(center - width / 2, parent.width - width - 16)) +
+      'px';
+  }, [menu.id, groups.length]);
+  const split = groups.length === 1 && groups[0].items.length > 6;
+  const columns = split ? 2 : Math.max(1, groups.length);
   return (
     <div
-      className="mega-panel"
+      ref={panel}
+      className={
+        'mega-panel' + (menu.id === 'converter' ? ' mega-panel-converter' : '')
+      }
+      style={
+        menu.id !== 'converter'
+          ? { width: `min(${columns * 248 + 32}px, calc(100% - 32px))` }
+          : undefined
+      }
       id={'menu-' + menu.id}
       aria-label={menu.label + ' menu'}
     >
-      {menu.id === 'converter' ? (
-        <ConverterMenu />
-      ) : (
-        <div className="container mega-layout">
-          <Link href={menu.href} className={'mega-feature feature-' + menu.id}>
-            <span className="mega-feature-art">
-              <Grid2X2 size={43} />
-              <span>YOUR EVERYDAY TOOLKIT</span>
-            </span>
-            <span>
-              <strong>{menu.label}</strong>
-              <p>{menu.description}</p>
-              <span className="mega-feature-link">
-                Explore the collection <ArrowRight size={16} />
-              </span>
-            </span>
-          </Link>
+      <div className="mega-panel-body">
+        {menu.id === 'converter' ? (
+          <ConverterMenu />
+        ) : (
           <div
-            className={
-              'mega-columns ' + (groups.length > 3 ? 'mega-columns-many' : '')
-            }
+            className="mega-columns"
+            style={{
+              gridTemplateColumns: `repeat(${groups.length || 1}, minmax(0, 1fr))`,
+            }}
           >
-            {groups.map((g) => (
-              <section className="mega-group" key={g.title}>
-                <h2 className={g.category.color}>
-                  <ToolIcon name={g.category.icon} size={19} />
-                  {g.title}
-                </h2>
-                <ul>
-                  {g.items.map((t) => (
-                    <li key={t.slug}>
-                      <Link href={'/tools/' + t.slug} prefetch={false}>
-                        <span className={'mega-tool-icon ' + g.category.color}>
-                          <ToolIcon name={t.icon} size={17} />
+            {groups.map((group) => (
+              <section className="mega-group" key={group.title}>
+                <h2>{group.title}</h2>
+                <ul className={split ? 'mega-split-list' : undefined}>
+                  {group.items.map((tool) => (
+                    <li className="menu-tool-row" key={tool.slug}>
+                      <Link href={'/tools/' + tool.slug} prefetch={false}>
+                        <span className="mega-tool-icon">
+                          <ToolIcon name={tool.icon} size={16} />
                         </span>
-                        <span>{t.name}</span>
-                        {t.popular && <small>Popular</small>}
+                        <span>{tool.name}</span>
                       </Link>
+                      <FavoriteButton slug={tool.slug} name={tool.name} />
                     </li>
                   ))}
                 </ul>
               </section>
             ))}
           </div>
-        </div>
-      )}
-      <div className="container mega-bottom">
+        )}
+      </div>
+      <div className="mega-bottom">
+        <span>
+          <ShieldCheck size={15} /> Files stay on your device.
+        </span>
         <Link href={menu.href}>
           Browse {menu.label.toLowerCase()} <ArrowRight size={15} />
         </Link>
-        <span>
-          <ShieldCheck size={15} />
-          Free to use. Files stay on your device.
-        </span>
       </div>
     </div>
   );
@@ -389,10 +406,13 @@ export function HeaderNavigation({
                     tools
                       .filter((t) => t.category === c.id)
                       .map((t) => (
-                        <Link href={'/tools/' + t.slug} key={t.slug}>
-                          <ToolIcon name={t.icon} size={16} />
-                          {t.name}
-                        </Link>
+                        <div className="menu-tool-row" key={t.slug}>
+                          <Link href={'/tools/' + t.slug} prefetch={false}>
+                            <ToolIcon name={t.icon} size={16} />
+                            {t.name}
+                          </Link>
+                          <FavoriteButton slug={t.slug} name={t.name} />
+                        </div>
                       ))
                   )}
                 </div>

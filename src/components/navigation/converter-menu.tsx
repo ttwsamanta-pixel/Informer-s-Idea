@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { useCatalog } from '@/components/backend/catalog-context';
+import { FavoriteButton } from '@/components/tools/favorite-button';
 import {
   Image,
   FileText,
@@ -8,11 +10,14 @@ import {
   ArrowRight,
 } from 'lucide-react';
 
-const pair = (from: string, to: string) => ({
+type Shortcut = { name: string; href: string; slug?: string };
+
+const pair = (from: string, to: string): Shortcut => ({
+  slug: `${from}-to-${to}`,
   name: `${from.toUpperCase()} to ${to.toUpperCase()}`,
   href: `/converter-tools?from=${from}&to=${to}`,
 });
-const category = (name: string, value: string) => ({
+const category = (name: string, value: string): Shortcut => ({
   name,
   href: `/converter-tools?category=${encodeURIComponent(value)}`,
 });
@@ -93,29 +98,34 @@ const groups = [
 ];
 
 export function ConverterMenu({ mobile = false }: { mobile?: boolean }) {
+  const { tools } = useCatalog();
   return (
     <div
       className={
         mobile
           ? 'converter-menu-columns converter-menu-mobile'
-          : 'container converter-menu-columns'
+          : 'converter-menu-columns'
       }
     >
       {groups.map(({ title, icon: Icon, links }) => (
         <section className="mega-group" key={title}>
-          <h2 className="purple">
+          <h2>
             <Icon size={19} />
             {title}
           </h2>
           <ul>
-            {links.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} prefetch={false}>
-                  <span>{link.name}</span>
-                  <ArrowRight size={13} />
-                </Link>
-              </li>
-            ))}
+            {links.map((link) => {
+              const tool = tools.find((item) => item.slug === link.slug);
+              return (
+                <li className="menu-tool-row" key={link.href}>
+                  <Link href={link.href} prefetch={false}>
+                    <span>{link.name}</span>
+                    {!tool && <ArrowRight size={13} />}
+                  </Link>
+                  {tool && <FavoriteButton slug={tool.slug} name={tool.name} />}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
