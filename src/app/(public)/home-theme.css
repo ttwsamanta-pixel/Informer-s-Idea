@@ -70,8 +70,7 @@
 .home-theme .hero-search input {
   min-width: 0;
 }
-.home-theme .hero-search .button,
-.home-all-tools {
+.home-theme .hero-search .button {
   background: #ff6600;
   color: #1a1a1a;
   box-shadow: none;
@@ -207,44 +206,47 @@
   font-size: 11px;
   color: #eee6e1;
 }
-.home-tool-rail {
+.home-tool-track {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 6px;
 }
-.home-all-tools,
+.home-tool-set {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  padding-inline-end: 10px;
+}
 .home-tool-track a {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
+  gap: 10px;
+  padding: 9px 13px 9px 9px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
   font-weight: 700;
   white-space: nowrap;
 }
-.home-tool-track {
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px;
-}
-.home-tool-track a {
-  border: 1px solid var(--border);
-}
-.home-tool-track a svg {
-  color: var(--home-orange);
+.home-tool-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--home-accent);
+  background: var(--home-tint);
 }
 .home-tool-track a:hover,
-.home-slider-button:hover {
-  background: var(--home-tint);
+.home-tool-track a:focus-visible {
+  border-color: var(--home-orange);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-tool-set[aria-hidden='true'] {
+    display: none;
+  }
 }
 .home-theme .section {
   padding-block: clamp(28px, 4vw, 52px);
@@ -529,16 +531,6 @@ body:has(.home-theme)
   }
   .home-theme .home-popular-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .home-all-tools {
-    padding-inline: 8px;
-  }
-  .home-tool-rail {
-    gap: 4px;
-  }
-  .home-tool-rail .home-slider-button {
-    width: 29px;
-    height: 29px;
   }
   body:has(.home-theme) .youtube-trigger > svg:first-child {
     display: block;

@@ -1,5 +1,6 @@
 import { BrandingProvider } from '@/components/backend/branding-context';
 import { Header } from '@/components/navigation/header';
+import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav';
 import { Footer } from '@/components/layout/footer';
 import { PublicServices } from '@/components/backend/public-services';
 import { CatalogProvider } from '@/components/backend/catalog-context';
@@ -45,6 +46,7 @@ export default async function PublicLayout({
         <main id="main">{children}</main>
         <AdSlot placement="footer" />
         <Footer />
+        <MobileBottomNav toolPaths={data.categories.map(category => '/' + category.slug)} />
       </CatalogProvider>
     </BrandingProvider>
   );

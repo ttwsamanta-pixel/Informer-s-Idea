@@ -4,9 +4,6 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Grid2X2,
   ImageIcon,
   FileText,
   QrCode,
@@ -119,74 +116,87 @@ export function HomeToolStrip({
   tools: Pick<ToolDefinition, 'slug' | 'name' | 'icon'>[];
 }) {
   const track = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const move = (direction: number) => {
+  const firstSet = useRef<HTMLDivElement>(null);
+  useEffect(() => {
     const element = track.current;
-    if (!element) return;
-    const end = element.scrollWidth - element.clientWidth;
-    if (end <= 0) return;
-    const destination =
-      direction > 0 && element.scrollLeft >= end - 2
-        ? 0
-        : direction < 0 && element.scrollLeft <= 2
-          ? end
-          : element.scrollLeft +
-            direction * Math.max(120, element.clientWidth * 0.45);
-    element.scrollTo({
-      left: destination,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
+    const original = firstSet.current;
+    if (!element || !original) return;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const hover = matchMedia('(hover: hover)');
+    let width = original.getBoundingClientRect().width;
+    const resize = new ResizeObserver(() => {
+      width = original.getBoundingClientRect().width;
     });
-  };
-  useAutoplay(() => move(1), 3500, !paused && !hovered);
+    resize.observe(original);
+    let frame = 0;
+    let previous = 0;
+    let remainder = 0;
+    let touchedAt = -Infinity;
+    const touch = () => {
+      touchedAt = performance.now();
+    };
+    const tick = (now: number) => {
+      const elapsed = previous ? Math.min(now - previous, 33) : 0;
+      previous = now;
+      if (
+        width > element.clientWidth &&
+        now - touchedAt > 1200 &&
+        !(hover.matches && element.matches(':hover')) &&
+        !element.matches(':focus-within')
+      ) {
+        const distance = elapsed * 0.045 + remainder;
+        const pixels = Math.floor(distance);
+        remainder = distance - pixels;
+        if (pixels) element.scrollLeft = (element.scrollLeft + pixels) % width;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const syncMotion = () => {
+      cancelAnimationFrame(frame);
+      previous = 0;
+      if (!reducedMotion.matches) frame = requestAnimationFrame(tick);
+    };
+    element.addEventListener('touchstart', touch, { passive: true });
+    element.addEventListener('touchmove', touch, { passive: true });
+    element.addEventListener('touchend', touch, { passive: true });
+    reducedMotion.addEventListener('change', syncMotion);
+    syncMotion();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      element.removeEventListener('touchstart', touch);
+      element.removeEventListener('touchmove', touch);
+      element.removeEventListener('touchend', touch);
+      reducedMotion.removeEventListener('change', syncMotion);
+    };
+  }, [tools.length]);
+
+  if (!tools.length) return null;
   return (
-    <section className="container home-tool-strip" aria-label="Browse tools">
-      <div
-        className="home-tool-rail"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocusCapture={() => setHovered(true)}
-        onBlurCapture={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setHovered(false);
-        }}
-      >
-        <Link href="/all-tools" className="home-all-tools">
-          <Grid2X2 size={17} /> All Tools
-        </Link>
-        <button
-          type="button"
-          className="home-slider-button"
-          aria-label="Previous tools"
-          onClick={() => move(-1)}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <div ref={track} className="home-tool-track">
-          {tools.map((tool) => (
-            <Link key={tool.slug} href={'/tools/' + tool.slug}>
-              <ToolIcon name={tool.icon} size={19} />
-              {tool.name}
-            </Link>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="home-slider-button"
-          aria-label="Next tools"
-          onClick={() => move(1)}
-        >
-          <ChevronRight size={18} />
-        </button>
-        <button
-          type="button"
-          className="home-slider-button"
-          aria-label={paused ? 'Play tool slider' : 'Pause tool slider'}
-          onClick={() => setPaused((value) => !value)}
-        >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
-        </button>
+    <section className="home-tool-strip" aria-label="Browse tools">
+      <div ref={track} className="home-tool-track">
+        {[false, true].map((duplicate) => (
+          <div
+            key={String(duplicate)}
+            ref={duplicate ? undefined : firstSet}
+            className="home-tool-set"
+            aria-hidden={duplicate || undefined}
+          >
+            {tools.map((tool) => (
+              <Link
+                key={tool.slug}
+                href={'/tools/' + tool.slug}
+                prefetch={false}
+                tabIndex={duplicate ? -1 : undefined}
+              >
+                <span className="home-tool-icon">
+                  <ToolIcon name={tool.icon} size={18} />
+                </span>
+                {tool.name}
+              </Link>
+            ))}
+          </div>
+        ))}
       </div>
     </section>
   );
