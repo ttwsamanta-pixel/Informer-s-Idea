@@ -6,6 +6,7 @@ import { PublicServices } from '@/components/backend/public-services';
 import { CatalogProvider } from '@/components/backend/catalog-context';
 import { catalog, settings } from '@/server/content';
 import { AdSlot } from '@/components/ui/ads';
+import './public-theme.css';
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
   const config = await settings();
@@ -37,16 +38,20 @@ export default async function PublicLayout({
   return (
     <BrandingProvider value={branding}>
       <CatalogProvider value={data}>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
-        <Header />
-        <AdSlot placement="header" />
-        <PublicServices />
-        <main id="main">{children}</main>
-        <AdSlot placement="footer" />
-        <Footer />
-        <MobileBottomNav toolPaths={data.categories.map(category => '/' + category.slug)} />
+        <div className="public-theme">
+          <a className="skip-link" href="#main">
+            Skip to content
+          </a>
+          <Header />
+          <AdSlot placement="header" />
+          <PublicServices />
+          <main id="main">{children}</main>
+          <AdSlot placement="footer" />
+          <Footer />
+          <MobileBottomNav
+            toolPaths={data.categories.map((category) => '/' + category.slug)}
+          />
+        </div>
       </CatalogProvider>
     </BrandingProvider>
   );
