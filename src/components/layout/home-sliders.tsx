@@ -2,110 +2,82 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  ImageIcon,
-  FileText,
-  QrCode,
-  Pause,
-  Play,
-} from 'lucide-react';
 import { ToolIcon } from '@/components/ui/icon';
 import type { ToolDefinition } from '@/types/tools';
 
-const banners = [
-  {
-    title: 'Explore all tools',
-    url: '/all-tools',
-    icons: [ImageIcon, FileText, QrCode],
-    description: 'Image, PDF, QR code and everyday browser tools',
-  },
-  {
-    title: 'Edit and convert images',
-    url: '/image-tools',
-    icons: [ImageIcon],
-    description: 'Resize, compress, crop and convert photos',
-  },
-  {
-    title: 'Work with PDFs',
-    url: '/pdf-tools',
-    icons: [FileText],
-    description: 'Merge, split, compress and convert PDFs',
-  },
-];
+const slideDurationMs = 550;
+const slideIntervalMs = 5500;
 
-function useAutoplay(step: () => void, delay: number, active: boolean) {
+export function HomeBanner({ images }: { images: string[] }) {
+  const slides = images.length ? images : ['/home/toolkit-hero.webp'];
+  const count = slides.length;
+  const [slide, setSlide] = useState({ position: 0, animate: false });
+  const active = slide.position % count;
+
   useEffect(() => {
-    if (!active || matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return;
+    if (count < 2) return;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const timer = window.setInterval(() => {
-      if (!document.hidden) step();
-    }, delay);
+      if (document.hidden || motion.matches) return;
+      setSlide((current) => ({
+        position: Math.min(current.position + 1, count),
+        animate: true,
+      }));
+    }, slideIntervalMs);
     return () => window.clearInterval(timer);
-  }, [step, delay, active]);
-}
+  }, [count, slide.position]);
 
-export function HomeBanner({ artwork }: { artwork?: string }) {
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  useAutoplay(
-    () => setIndex((i) => (i + 1) % banners.length),
-    5500,
-    !paused && !hovered,
-  );
-  const banner = banners[index];
+  // Animate onto a copy of the first slide, then reset without a visible rewind.
+  useEffect(() => {
+    if (slide.position !== count) return;
+    const timer = window.setTimeout(
+      () => setSlide({ position: 0, animate: false }),
+      slideDurationMs + 25,
+    );
+    return () => window.clearTimeout(timer);
+  }, [count, slide.position]);
+
   return (
-    <section
-      aria-label="Featured tools"
-      className="home-banner"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setHovered(true)}
-      onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setHovered(false);
-      }}
-    >
-      <Link href={banner.url} className="home-slide" key={banner.url}>
-        {index === 0 && artwork ? (
-          <img
-            src={artwork}
-            alt={banner.description}
-            width={768}
-            height={512}
-            fetchPriority="high"
-          />
-        ) : (
-          <div className="home-slide-art" aria-hidden="true">
-            {banner.icons.map((Icon, i) => (
-              <Icon key={i} size={64} strokeWidth={1.5} />
-            ))}
-          </div>
-        )}
-        <span>
-          {banner.title} <ArrowRight size={17} />
-        </span>
-      </Link>
-      <div className="home-slider-controls">
-        {banners.map((item, i) => (
-          <button
-            key={item.url}
-            type="button"
-            className="home-slide-dot"
-            aria-label={item.title}
-            aria-pressed={index === i}
-            onClick={() => setIndex(i)}
-          />
-        ))}
-        <button
-          type="button"
-          className="home-slider-button"
-          aria-label={paused ? 'Play featured slides' : 'Pause featured slides'}
-          onClick={() => setPaused((value) => !value)}
+    <section className="home-banner" aria-label="Homepage banners">
+      <div className="home-banner-viewport">
+        <div
+          className="home-banner-track"
+          style={{
+            transform: `translateX(-${slide.position * 100}%)`,
+            transitionDuration: slide.animate ? `${slideDurationMs}ms` : '0ms',
+          }}
         >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
-        </button>
+          {(count > 1 ? [...slides, slides[0]] : slides).map((src, index) => (
+            <img
+              key={index}
+              src={src}
+              alt=""
+              width={1600}
+              height={900}
+              fetchPriority={index === 0 ? 'high' : undefined}
+              loading={index > 1 ? 'lazy' : undefined}
+            />
+          ))}
+        </div>
       </div>
+      {count > 1 && (
+        <div
+          className="home-slider-controls"
+          role="group"
+          aria-label="Select a banner"
+        >
+          {slides.map((_, index) => (
+            <button
+              key={index}
+              type="button"
+              className="home-slide-dot"
+              aria-label={`Show banner ${index + 1}`}
+              aria-pressed={active === index}
+              onClick={() => setSlide({ position: index, animate: false })}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

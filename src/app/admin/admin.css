@@ -942,6 +942,14 @@
   border-radius: 8px;
   background: #1a1a1a;
 }
+.admin-branding-banners {
+  border-top: 1px solid #e0e5ef;
+  padding-top: 18px;
+  margin: 20px 0;
+}
+.admin-branding-banners p {
+  margin: 6px 0 14px;
+}
 .admin-image-upload button {
   justify-self: start;
 }

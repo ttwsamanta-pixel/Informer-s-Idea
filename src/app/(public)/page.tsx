@@ -34,6 +34,11 @@ export default async function Home() {
   const articles = await blog();
   const page = await contentPage('');
   const branding = await settings();
+  const homeBannerImages = Array.isArray(branding.homeBannerImages)
+    ? branding.homeBannerImages.filter(
+        (image): image is string => typeof image === 'string' && Boolean(image),
+      )
+    : [];
   return (
     <div className="home-theme">
       <section className="hero home-hero">
@@ -90,7 +95,7 @@ export default async function Home() {
                 ))}
             </div>
           </div>
-          <HomeBanner artwork="/home/toolkit-laptop.webp" />
+          <HomeBanner images={homeBannerImages} />
         </div>
         <ul className="container home-hero-benefits" aria-label="Tool benefits">
           {[

@@ -1,4 +1,5 @@
 import { safeURL } from './resources';
+import { homeBannerSlots } from '@/config/home-banner';
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -146,6 +147,7 @@ export async function saveSettings(body: unknown) {
       ogImage: safeURL.default(''),
       logo: safeURL.default(''),
       whiteLogo: safeURL.default(''),
+      homeBannerImages: z.array(safeURL).max(homeBannerSlots.length).default([]),
       favicon: safeURL.default(''),
       tagline: z.string().max(150).default(''),
       contactEmail: z.union([z.email().max(254), z.literal('')]).default(''),

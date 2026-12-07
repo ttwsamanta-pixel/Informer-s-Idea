@@ -1,6 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { ImageUpload } from './image-upload';
+import { homeBannerSlots } from '@/config/home-banner';
 const ContentEditor = dynamic(() => import('./content-editor'), {
   ssr: false,
   loading: () => <p>Loading editor?</p>,
@@ -912,6 +913,7 @@ function Management({ section }: { section: string }) {
         ? 'search-console'
         : 'admin/' + section;
   const { data, error: loadError, reload } = useData<unknown>(endpoint);
+  const bannerImages = (data as Row | null)?.homeBannerImages;
   const perform = async (path: string, body: unknown, method = 'POST') => {
     setError('');
     setMessage('');
@@ -969,6 +971,9 @@ function Management({ section }: { section: string }) {
                     siteTitle: f.get('siteTitle'),
                     description: f.get('description'),
                     ogImage: f.get('ogImage'),
+                    homeBannerImages: homeBannerSlots
+                      .map((key) => String(f.get(key) || ''))
+                      .filter(Boolean),
                     ...Object.fromEntries(
                       [
                         'contactEmail',
@@ -1052,6 +1057,23 @@ function Management({ section }: { section: string }) {
                   ]}
                 />
               </div>
+              <section className="admin-branding-banners" aria-labelledby="home-banner-settings-heading">
+                <h2 id="home-banner-settings-heading">Homepage banner images</h2>
+                <p>Upload up to four landscape images. They appear in order from first to last. A 16:9 image works best.</p>
+                <div className="admin-form-grid">
+                  <Fields
+                    initial={Object.fromEntries(homeBannerSlots.map((key, index) => [
+                      key,
+                      Array.isArray(bannerImages) ? bannerImages[index] : '',
+                    ]))}
+                    fields={homeBannerSlots.map((key, index) => ({
+                      key,
+                      label: `Banner image ${index + 1}`,
+                      type: 'image',
+                    }))}
+                  />
+                </div>
+              </section>
               <button className="admin-primary">Save settings</button>
             </form>
           )}
