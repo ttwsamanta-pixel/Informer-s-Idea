@@ -145,6 +145,7 @@ export async function saveSettings(body: unknown) {
       retentionDays: z.number().int().min(7).max(365),
       ogImage: safeURL.default(''),
       logo: safeURL.default(''),
+      whiteLogo: safeURL.default(''),
       favicon: safeURL.default(''),
       tagline: z.string().max(150).default(''),
       contactEmail: z.union([z.email().max(254), z.literal('')]).default(''),

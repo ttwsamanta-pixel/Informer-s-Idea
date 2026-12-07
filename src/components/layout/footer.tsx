@@ -10,7 +10,7 @@ export async function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div className="footer-brand">
-          <Logo />
+          <Logo variant="footer" />
           <p>
             Small tasks. Big possibilities.
             <br />

@@ -31,6 +31,7 @@ export default async function PublicLayout({
   const branding = {
     siteTitle: String(config.siteTitle || ''),
     logo: String(config.logo || ''),
+    whiteLogo: String(config.whiteLogo || ''),
     tagline: String(config.tagline || ''),
     youtube: String(config.youtube || ''),
     youtubeBangla: String(config.youtubeBangla || ''),

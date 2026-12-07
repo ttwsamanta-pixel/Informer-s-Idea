@@ -28,11 +28,19 @@
   --shadow: 0 3px 14px #0002;
 }
 
+.public-theme .brand-logo-dark,
+[data-theme='dark'] .public-theme .brand-logo-light {
+  display: none;
+}
+[data-theme='dark'] .public-theme .brand-logo-dark {
+  display: block;
+}
+
 .public-theme .site-footer {
   background: var(--brand-charcoal);
   color: #faf9f8;
 }
-.public-theme .site-footer .uploaded-brand-logo {
+.public-theme .site-footer .brand-footer-fallback .uploaded-brand-logo {
   background: #fff;
   border-radius: 6px;
   padding-inline: 8px;

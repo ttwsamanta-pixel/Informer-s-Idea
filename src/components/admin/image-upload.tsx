@@ -19,9 +19,11 @@ export async function uploadImage(
 export function ImageUpload({
   name,
   initial = '',
+  darkPreview = false,
 }: {
   name: string;
   initial?: string;
+  darkPreview?: boolean;
 }) {
   const [value, setValue] = useState(initial),
     [busy, setBusy] = useState(false),
@@ -30,14 +32,20 @@ export function ImageUpload({
     <div className="admin-image-upload" data-uploading={busy}>
       <input name={name} type="hidden" value={value} />
       {value && (
-        <img
-          src={value}
-          alt="Selected image preview"
-          style={{ maxWidth: 220, maxHeight: 120, objectFit: 'contain' }}
-        />
+        <div className={darkPreview ? 'admin-image-preview-dark' : undefined}>
+          <img
+            src={value}
+            alt="Selected image preview"
+            style={{
+              maxWidth: 'min(100%, 220px)',
+              maxHeight: 120,
+              objectFit: 'contain',
+            }}
+          />
+        </div>
       )}
       <input
-        aria-label="Upload image"
+        id={'field-' + name}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
         disabled={busy}

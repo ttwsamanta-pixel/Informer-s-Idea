@@ -14,6 +14,7 @@ export type Field = {
   options?: string[];
   required?: boolean;
   readOnly?: boolean;
+  darkPreview?: boolean;
 };
 const name: Field = { key: 'name', label: 'Name', required: true };
 const slug: Field = { key: 'slug', label: 'URL slug', required: true };

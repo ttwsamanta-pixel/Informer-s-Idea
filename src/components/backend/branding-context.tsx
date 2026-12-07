@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 export type Branding = {
   siteTitle?: string;
   logo?: string;
+  whiteLogo?: string;
   tagline?: string;
   youtube?: string;
   youtubeBangla?: string;

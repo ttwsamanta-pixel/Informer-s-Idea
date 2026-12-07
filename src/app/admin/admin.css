@@ -935,6 +935,13 @@
 .admin-image-upload small {
   color: #69738b;
 }
+.admin-image-preview-dark {
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  background: #1a1a1a;
+}
 .admin-image-upload button {
   justify-self: start;
 }

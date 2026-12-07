@@ -622,7 +622,11 @@ function Fields({ fields, initial = {} }: { fields: Field[]; initial?: Row }) {
               initial={String(initial[f.key] || '')}
             />
           ) : f.type === 'image' ? (
-            <ImageUpload name={f.key} initial={String(initial[f.key] || '')} />
+            <ImageUpload
+              name={f.key}
+              initial={String(initial[f.key] || '')}
+              darkPreview={f.darkPreview}
+            />
           ) : f.type === 'checkbox' ? (
             <input
               id={'field-' + f.key}
@@ -971,6 +975,7 @@ function Management({ section }: { section: string }) {
                         'contactMobile',
                         'contactAddress',
                         'logo',
+                        'whiteLogo',
                         'favicon',
                         'tagline',
                         'facebook',
@@ -1002,6 +1007,7 @@ function Management({ section }: { section: string }) {
                       type: 'textarea',
                     },
                     { key: 'logo', label: 'Website logo', type: 'image' },
+                    { key: 'whiteLogo', label: 'White logo (dark mode and footer)', type: 'image', darkPreview: true },
                     { key: 'favicon', label: 'Favicon', type: 'image' },
                     { key: 'tagline', label: 'Logo tagline' },
                     ...[
