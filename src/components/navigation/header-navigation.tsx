@@ -7,10 +7,13 @@ import {
   type ReactNode,
 } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
+  ChevronRight,
+  House,
   Grid2X2,
   Menu,
   Moon,
@@ -107,7 +110,7 @@ function MegaPanel({ menu }: { menu: NavigationMenu }) {
     </div>
   );
 }
-function ChannelLinks() {
+function ChannelLinks({ drawer = false }: { drawer?: boolean } = {}) {
   const branding = useBranding();
   return (
     <>
@@ -135,7 +138,7 @@ function ChannelLinks() {
             <span>{channel.description}</span>
             <em>{channel.handle}</em>
           </span>
-          <ArrowUpRight size={17} />
+          {drawer ? <Youtube size={24} /> : <ArrowUpRight size={17} />}
         </a>
       ))}
     </>
@@ -161,6 +164,18 @@ export function HeaderNavigation({
   }));
   const [open, setOpen] = useState<string | null>(null);
   const [mobile, setMobile] = useState(false);
+  const pathname = usePathname();
+  const drawer = useRef<HTMLDialogElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const drawerClose = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const dialog = drawer.current;
+    if (!dialog) return;
+    if (mobile && !dialog.open) {
+      dialog.showModal();
+      drawerClose.current?.focus();
+    } else if (!mobile && dialog.open) dialog.close();
+  }, [mobile]);
   const header = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressFocus = useRef(false);
@@ -190,12 +205,15 @@ export function HeaderNavigation({
     const scroll = () => {
       if (window.scrollY !== scrollPosition.current) {
         scrollPosition.current = window.scrollY;
-        setOpen(null);
+        setOpen((current) => (current?.startsWith('mobile-') ? current : null));
       }
     };
     const resize = () => {
-      setOpen(null);
-      setMobile(false);
+      const desktop = matchMedia('(min-width: 1351px)').matches;
+      setOpen((current) =>
+        !desktop && current?.startsWith('mobile-') ? current : null,
+      );
+      if (desktop) setMobile(false);
     };
     document.addEventListener('pointerdown', outside);
     window.addEventListener('scroll', scroll);
@@ -207,6 +225,10 @@ export function HeaderNavigation({
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);
+  const closeDrawer = () => {
+    close();
+    setMobile(false);
+  };
   const disclosure = (
     id: string,
     label: ReactNode,
@@ -353,81 +375,138 @@ export function HeaderNavigation({
             true,
           )}
           <button
+            type="button"
+            ref={toggle}
             className="icon-button menu-toggle"
-            aria-label={mobile ? 'Close navigation' : 'Open navigation'}
+            aria-label="Open navigation"
+            aria-haspopup="dialog"
             aria-expanded={mobile}
-            aria-controls="mobile-navigation"
+            aria-controls="mobile-menu-dialog"
             onClick={() => {
+              toggle.current?.focus();
               close();
-              setMobile(!mobile);
+              setMobile(true);
             }}
           >
-            {mobile ? <X /> : <Menu />}
+            <Menu />
           </button>
         </div>
       </div>
-      {mobile && (
-        <nav
-          className="mobile-nav"
-          id="mobile-navigation"
-          aria-label="Mobile navigation"
-        >
-          <button className="button secondary full-width" onClick={onTheme}>
-            {dark ? 'Switch to light theme' : 'Switch to dark theme'}
-          </button>
-          <Link href="/">
-            Home <ArrowRight size={16} />
-          </Link>
-          {categories.map((c) => (
-            <div className="mobile-tool-group" key={c.id}>
-              <div className="mobile-category-row">
-                <Link href={'/' + c.slug}>
-                  <span className={c.color}>
-                    <ToolIcon name={c.icon} size={18} />
-                  </span>
-                  {c.id === 'passport' ? 'Passport Photo' : c.name}
-                </Link>
-                <button
-                  aria-label={'Show ' + c.name}
-                  aria-expanded={open === 'mobile-' + c.id}
-                  aria-controls={'mobile-' + c.id}
-                  onClick={() =>
-                    setOpen(open === 'mobile-' + c.id ? null : 'mobile-' + c.id)
-                  }
-                >
-                  <ChevronDown size={17} />
-                </button>
-              </div>
-              {open === 'mobile-' + c.id && (
-                <div className="mobile-tool-links" id={'mobile-' + c.id}>
-                  {c.id === 'converter' ? (
-                    <ConverterMenu mobile />
-                  ) : (
-                    tools
-                      .filter((t) => t.category === c.id)
-                      .map((t) => (
-                        <div className="menu-tool-row" key={t.slug}>
-                          <Link href={'/tools/' + t.slug} prefetch={false}>
-                            <ToolIcon name={t.icon} size={16} />
-                            {t.name}
-                          </Link>
-                          <FavoriteButton slug={t.slug} name={t.name} />
-                        </div>
-                      ))
+      <dialog
+        ref={drawer}
+        className="mobile-menu-dialog"
+        id="mobile-menu-dialog"
+        aria-label="Tool menu"
+        onCancel={(e) => {
+          e.preventDefault();
+          closeDrawer();
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) closeDrawer();
+        }}
+      >
+        {mobile && (
+          <div className="mobile-menu-shell">
+            <div className="mobile-menu-heading">
+              <Logo />
+              <button
+                type="button"
+                className="mobile-theme-switch"
+                aria-pressed={dark}
+                aria-label={
+                  dark ? 'Switch to light theme' : 'Switch to dark theme'
+                }
+                onClick={onTheme}
+              >
+                <span>{dark ? <Sun size={14} /> : <Moon size={14} />}</span>
+              </button>
+              <button
+                type="button"
+                ref={drawerClose}
+                className="icon-button mobile-menu-close"
+                aria-label="Close navigation"
+                onClick={closeDrawer}
+              >
+                <X size={21} />
+              </button>
+            </div>
+            <nav className="mobile-nav" aria-label="Mobile navigation">
+              <Link
+                href="/"
+                className="mobile-menu-direct"
+                aria-current={pathname === '/' ? 'page' : undefined}
+              >
+                <span>
+                  <House size={19} />
+                </span>{' '}
+                Home
+              </Link>
+              {categories.map((c) => (
+                <div className="mobile-tool-group" key={c.id}>
+                  <div className="mobile-category-row">
+                    <Link
+                      href={'/' + c.slug}
+                      aria-current={
+                        pathname === '/' + c.slug ? 'page' : undefined
+                      }
+                    >
+                      <span className={c.color}>
+                        <ToolIcon name={c.icon} size={18} />
+                      </span>
+                      {c.id === 'passport' ? 'Passport Photo' : c.name}
+                    </Link>
+                    <button
+                      aria-label={'Show ' + c.name}
+                      aria-expanded={open === 'mobile-' + c.id}
+                      aria-controls={'mobile-' + c.id}
+                      onClick={() =>
+                        setOpen(
+                          open === 'mobile-' + c.id ? null : 'mobile-' + c.id,
+                        )
+                      }
+                    >
+                      <ChevronDown size={17} />
+                    </button>
+                  </div>
+                  {open === 'mobile-' + c.id && (
+                    <div className="mobile-tool-links" id={'mobile-' + c.id}>
+                      {c.id === 'converter' ? (
+                        <ConverterMenu mobile />
+                      ) : (
+                        tools
+                          .filter((t) => t.category === c.id)
+                          .map((t) => (
+                            <div className="menu-tool-row" key={t.slug}>
+                              <Link href={'/tools/' + t.slug} prefetch={false}>
+                                <ToolIcon name={t.icon} size={16} />
+                                {t.name}
+                              </Link>
+                              <FavoriteButton slug={t.slug} name={t.name} />
+                            </div>
+                          ))
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-          ))}
-          <Link href="/all-tools">
-            All Tools <Grid2X2 size={17} />
-          </Link>
-          <div className="mobile-channel-links">
-            <h2>Watch our channels</h2>
-            <ChannelLinks />
+              ))}
+              <Link
+                href="/all-tools"
+                className="mobile-menu-direct mobile-menu-all"
+                aria-current={pathname === '/all-tools' ? 'page' : undefined}
+              >
+                <span>
+                  <Grid2X2 size={19} />
+                </span>{' '}
+                All Tools <ChevronRight size={17} />
+              </Link>
+              <div className="mobile-channel-links">
+                <h2>Watch our channels</h2>
+                <ChannelLinks drawer />
+              </div>
+            </nav>
           </div>
-        </nav>
-      )}
+        )}
+      </dialog>
     </header>
   );
 }

@@ -249,13 +249,14 @@
 }
 @media (max-width: 700px) {
   .public-theme {
+    --compact-header-height: 76px;
     padding-bottom: calc(67px + env(safe-area-inset-bottom, 0px));
   }
   .public-theme .youtube-trigger > svg:first-child {
     display: block;
   }
   .public-theme .youtube-panel {
-    top: 94px;
-    max-height: calc(100dvh - 108px);
+    top: var(--compact-header-height);
+    max-height: calc(100dvh - var(--compact-header-height) - 14px);
   }
 }

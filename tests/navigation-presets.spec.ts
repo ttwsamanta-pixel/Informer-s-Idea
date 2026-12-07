@@ -259,8 +259,27 @@ test('mobile menus support tap, tool expansion, channel links, and small screens
   });
   await page.getByRole('button', { name: /YouTube/ }).tap();
   await expect(page.locator('#menu-youtube')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Open navigation' }).tap();
+  const header = (await page.locator('.site-header').boundingBox())!;
+  expect(header.height).toBe(76);
+  const toggle = page.getByRole('button', { name: 'Open navigation' });
+  const drawer = page.getByRole('dialog', { name: 'Tool menu' });
+  await toggle.tap();
+  await expect(drawer).toBeVisible();
+  await expect(
+    drawer.getByRole('button', { name: 'Close navigation' }),
+  ).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.tap();
+  await page.touchscreen.tap(383, 200);
+  await expect(drawer).toBeHidden();
+  await toggle.tap();
   const mobile = page.getByRole('navigation', { name: 'Mobile navigation' });
+  await page.screenshot({
+    animations: 'disabled',
+    path: 'test-results/mobile-menu-drawer.png',
+  });
   await mobile
     .getByRole('button', { name: 'Show Image Tools', exact: true })
     .tap();
