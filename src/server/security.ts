@@ -40,8 +40,12 @@ export async function verifyPassword(password: string, stored: string) {
   const expected = Buffer.from(hex, 'hex');
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
-export function checkOrigin(req: Request) {
-  if (req.headers.get('origin') !== appOrigin())
+export function checkOrigin(req: Request, additionalUrl?: string) {
+  const origin = req.headers.get('origin');
+  if (
+    origin !== appOrigin() &&
+    !(additionalUrl && origin === new URL(additionalUrl).origin)
+  )
     throw new HttpError(
       403,
       'This action must be submitted from this website.',

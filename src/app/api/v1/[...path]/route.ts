@@ -70,10 +70,15 @@ async function handle(
         503,
         'Backend setup is pending. Configure MySQL and run the database setup command.',
       );
-    if (!['GET', 'HEAD'].includes(method)) checkOrigin(req);
+    const isContactSubmission = route === 'public/contact' && method === 'POST';
+    if (!['GET', 'HEAD'].includes(method))
+      checkOrigin(
+        req,
+        isContactSubmission ? process.env.NEXT_PUBLIC_SITE_URL : undefined,
+      );
     if (path[0] === 'media' && path.length === 2 && method === 'GET')
       return serveImage(path[1]);
-    if (route === 'public/contact' && method === 'POST')
+    if (isContactSubmission)
       return respond(await submitContact(req));
     if (route === 'admin/media' && method === 'POST')
       return respond(await uploadImage(req));
