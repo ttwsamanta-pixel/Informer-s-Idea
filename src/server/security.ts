@@ -41,11 +41,30 @@ export async function verifyPassword(password: string, stored: string) {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 export function checkOrigin(req: Request) {
-  if (req.headers.get('origin') !== appOrigin())
-    throw new HttpError(
-      403,
-      'This action must be submitted from this website.',
-    );
+  const origin = req.headers.get('origin');
+  const configuredOrigin = new URL(appOrigin());
+  if (origin === configuredOrigin.origin) return;
+
+  const publicSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (publicSiteUrl) {
+    const publicSite = new URL(publicSiteUrl);
+    const requestHost =
+      req.headers.get('host')?.toLowerCase() || new URL(req.url).host;
+    // The public site can move to www while APP_URL still owns OAuth callbacks.
+    if (
+      publicSite.hostname === `www.${configuredOrigin.hostname}` &&
+      publicSite.protocol === configuredOrigin.protocol &&
+      publicSite.port === configuredOrigin.port &&
+      origin === publicSite.origin &&
+      requestHost === publicSite.host
+    )
+      return;
+  }
+
+  throw new HttpError(
+    403,
+    'This action must be submitted from this website.',
+  );
 }
 export async function jsonBody(req: Request) {
   if (!req.headers.get('content-type')?.startsWith('application/json'))
